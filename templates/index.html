@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>البوت الأكاديمي - جامعة بوليتكنك فلسطين</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f5f5;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+}
+#logo {
+    width: 120px;
+    margin-top: 20px;
+}
+h1 { margin: 10px 0; }
+h2 { margin: 5px 0 20px; color: #555; }
+
+#bot-button {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+#bot-container {
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    width: 400px;      
+    max-height: 600px;   
+    background-color: white;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    display: none;
+    flex-direction: column;
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    overflow: hidden;
+}
+
+#bot-header {
+    background-color: #007bff;
+    color: white;
+    padding: 10px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#close-bot {
+    cursor: pointer;
+    font-size: 20px;
+}
+
+#bot-messages {
+    flex: 2; 
+    padding: 10px;
+    overflow-y: auto;
+    text-align: right;
+}
+
+.bot-msg {
+    background-color: #e1e1e1;
+    padding: 5px 10px;
+    margin: 5px 0;
+    border-radius: 10px;
+    text-align: right;
+}
+
+.user-msg {
+    background-color: #007bff;
+    color: white;
+    padding: 5px 10px;
+    margin: 5px 0;
+    border-radius: 10px;
+    text-align: right;
+}
+
+#bot-input {
+    display: flex;
+    border-top: 1px solid #ccc;
+}
+
+#bot-text {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    outline: none;
+}
+
+#send-btn {
+    padding: 8px 12px;
+    border: none;
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<img id="logo" src="{{ url_for('static', filename='logo.PNG') }}" alt="Logo">
+
+<h1>جامعة بوليتكنك فلسطين</h1>
+<h2>تعليمات الدراسة لدرجة البكالوريوس</h2>
+
+
+<button id="bot-button">💬</button>
+
+
+<div id="bot-container">
+  <div id="bot-header">البوت الأكاديمي <span id="close-bot">×</span></div>
+  <div id="bot-messages">
+    <div class="bot-msg">
+        مرحبًا! يمكنك سؤال البوت عن نظام الدراسة. اكتب "مسح" لمسح المحادثة و "خروج" لإغلاق البوت.
+    </div>
+  </div>
+  <div id="bot-input">
+    <input type="text" id="bot-text" placeholder="اكتب رسالتك هنا...">
+    <button id="send-btn">إرسال</button>
+  </div>
+</div>
+
+<script>
+
+const botButton = document.getElementById("bot-button");
+const botContainer = document.getElementById("bot-container");
+const closeBot = document.getElementById("close-bot");
+const sendBtn = document.getElementById("send-btn");
+const botMessages = document.getElementById("bot-messages");
+const botText = document.getElementById("bot-text");
+
+botButton.addEventListener("click", ()=>{ 
+    botContainer.style.display="flex"; 
+    botText.focus(); 
+});
+closeBot.addEventListener("click", ()=>{ 
+    botContainer.style.display="none"; 
+});
+
+function addMessage(msg, sender){
+    if(msg === "مسح"){ botMessages.innerHTML=""; return; }
+    if(msg === "خروج"){ botContainer.style.display="none"; return; }
+    const div = document.createElement("div");
+    div.className = sender==="user"?"user-msg":"bot-msg";
+    div.textContent = msg;
+    botMessages.appendChild(div);
+    botMessages.scrollTop = botMessages.scrollHeight;
+}
+
+
+sendBtn.addEventListener("click", async ()=>{
+    const msg = botText.value.trim();
+    if(!msg) return;
+    addMessage(msg,"user");
+    botText.value=""; 
+    botText.focus();
+    const formData = new FormData();
+    formData.append("message", msg);
+    try{
+        const res = await fetch("/ask",{method:"POST", body:formData});
+        const data = await res.json();
+        addMessage(data.response,"bot");
+    }catch(err){ 
+        addMessage("حدث خطأ، حاول لاحقًا.","bot"); 
+    }
+});
+
+botText.addEventListener("keypress", function(e){ 
+    if(e.key==="Enter") sendBtn.click(); 
+});
+</script>
+
+</body>
+</html>
